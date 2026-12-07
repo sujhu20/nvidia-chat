@@ -524,8 +524,11 @@ export function useChatApp() {
       });
 
       if (!res.ok) {
-        let errMsg = `Request failed (${res.status}).`;
-        let errCode = "REQUEST_ERROR";
+        let errMsg =
+          res.status === 413
+            ? "Request payload too large (413). Try a smaller image or fewer attachments."
+            : `Request failed (${res.status}).`;
+        let errCode = res.status === 413 ? "PAYLOAD_TOO_LARGE" : "REQUEST_ERROR";
         let retryable = res.status >= 500 || res.status === 429;
         try {
           const errJson = (await res.json()) as {

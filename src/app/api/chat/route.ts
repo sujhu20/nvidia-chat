@@ -258,10 +258,14 @@ export async function POST(req: NextRequest) {
 
   const formattedMessages: OpenAIMessage[] = body.messages
     .filter((m) => m.role === "user" || m.role === "assistant")
-    .map((m) => ({
-      role: m.role as "user" | "assistant",
-      content: buildUserContent(m.content, m.attachments, hasImages),
-    }));
+    .map((m, idx, arr) => {
+      // Only send images from the most recent 2 user messages to avoid 413 payload limits
+      const isRecentTurn = idx >= arr.length - 3;
+      return {
+        role: m.role as "user" | "assistant",
+        content: buildUserContent(m.content, m.attachments, hasImages && isRecentTurn),
+      };
+    });
 
   const finalMessages = trimMessagesToBudget(
     body.systemPrompt ?? "",

@@ -71,9 +71,47 @@ export function formatFileSize(bytes: number): string {
 export function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = async () => {
+      const raw = String(reader.result);
+      try {
+        const compressed = await compressImageDataUrl(raw, 1280, 0.82);
+        resolve(compressed);
+      } catch {
+        resolve(raw);
+      }
+    };
     reader.onerror = () => reject(new Error("Failed to read image file."));
     reader.readAsDataURL(file);
+  });
+}
+
+export function compressImageDataUrl(
+  dataUrl: string,
+  maxDim = 1280,
+  quality = 0.82
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const targetW = Math.max(1, Math.round(w * scale));
+      const targetH = Math.max(1, Math.round(h * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas unavailable"));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => reject(new Error("Image decode failed"));
+    img.src = dataUrl;
   });
 }
 

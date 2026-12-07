@@ -241,13 +241,28 @@ export function MediaEditorModal({
   const handleAttachPhotoToChat = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dataUrl = canvas.toDataURL("image/png");
-    const outName = photoName.replace(/\.[^.]+$/, "") + "-edited.png";
+
+    // Downscale if needed so the attached image stays well under Vercel/API 4.5 MB limits
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
+    let dataUrl: string;
+    if (scale < 1) {
+      const scaled = document.createElement("canvas");
+      scaled.width = Math.max(1, Math.round(canvas.width * scale));
+      scaled.height = Math.max(1, Math.round(canvas.height * scale));
+      const sCtx = scaled.getContext("2d");
+      sCtx?.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      dataUrl = scaled.toDataURL("image/jpeg", 0.84);
+    } else {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+    }
+
+    const outName = photoName.replace(/\.[^.]+$/, "") + "-edited.jpg";
     onSaveEditedImage({
       id: generateId(),
       kind: "image",
       name: outName,
-      mimeType: "image/png",
+      mimeType: "image/jpeg",
       size: Math.round((dataUrl.length * 3) / 4),
       dataUrl,
     });
