@@ -48,6 +48,11 @@ import { generateChatTitle, generateId } from "@/lib/chat-utils";
 import { chunkDocumentText, retrieveTopRagChunks } from "@/lib/rag";
 import { isReasoningModel, pickDefaultReasoningModel } from "@/lib/nvidia";
 import { parseShareableHash } from "@/lib/export-utils";
+import {
+  PhotoEditParams,
+  applyPhotoEditsToDataUrl,
+  isImageEditIntent,
+} from "@/lib/image-edit-engine";
 
 const FALLBACK_MODELS: ModelInfo[] = [
   {
@@ -943,6 +948,60 @@ export function useChatApp() {
 
       if (attachments.length > 0 && ragEnabled) {
         void indexAttachmentsForRag(finalChatId, attachments);
+      }
+
+      // Direct in-chat AI photo editing when user asks to edit an uploaded/recent photo
+      const uploadedImage = attachments.find((a) => a.kind === "image");
+      const chatImages =
+        historyForApi
+          .flatMap((m) => m.attachments ?? [])
+          .filter((a) => a.kind === "image") ?? [];
+      const targetImage =
+        uploadedImage ??
+        (chatImages.length > 0 ? chatImages[chatImages.length - 1] : undefined);
+
+      if (targetImage && targetImage.kind === "image" && isImageEditIntent(trimmed)) {
+        const targetAssistantId = assistantMsgs[0].id;
+        streamingSetRef.current.add(finalChatId);
+        setStreamingChatIds(Array.from(streamingSetRef.current));
+        try {
+          const planRes = await fetch("/api/photo-edit-plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ instruction: trimmed }),
+          });
+          if (planRes.ok) {
+            const plan = (await planRes.json()) as {
+              params?: Partial<PhotoEditParams>;
+              summary?: string;
+            };
+            const editedUrl = await applyPhotoEditsToDataUrl(
+              targetImage.dataUrl,
+              plan.params ?? {}
+            );
+            updateChatById(finalChatId, (c) => ({
+              ...c,
+              updatedAt: Date.now(),
+              messages: c.messages.map((m) =>
+                m.id === targetAssistantId
+                  ? {
+                      ...m,
+                      content:
+                        plan.summary ||
+                        "Here is your edited photo. You can download it or click **Edit in Studio** to fine-tune it.",
+                      generatedImages: [editedUrl],
+                    }
+                  : m
+              ),
+            }));
+            return;
+          }
+        } catch {
+          // fall through to normal LLM response if edit planner fails
+        } finally {
+          streamingSetRef.current.delete(finalChatId);
+          setStreamingChatIds(Array.from(streamingSetRef.current));
+        }
       }
 
       if (modelsToRun.length === 1) {

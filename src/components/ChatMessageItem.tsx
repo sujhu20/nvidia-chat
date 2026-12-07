@@ -19,6 +19,7 @@ import {
   Loader2,
   Pencil,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -40,6 +41,7 @@ interface ChatMessageItemProps {
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
   onOpenInCanvas: (code: string, language: string) => void;
   onRunPython: (code: string) => void;
+  onOpenImageInStudio?: (dataUrl: string) => void;
 }
 
 export function ChatMessageItem({
@@ -52,6 +54,7 @@ export function ChatMessageItem({
   onFeedback,
   onOpenInCanvas,
   onRunPython,
+  onOpenImageInStudio,
 }: ChatMessageItemProps) {
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -338,14 +341,26 @@ export function ChatMessageItem({
                       alt="Generated artwork"
                       className="max-h-80 rounded-xl object-contain"
                     />
-                    <a
-                      href={src}
-                      download={`nvidia-image-${i + 1}.png`}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-sidebar-hover)]"
-                    >
-                      <Download className="h-3 w-3" />
-                      Download
-                    </a>
+                    <div className="mt-2 flex gap-2">
+                      <a
+                        href={src}
+                        download={`nvidia-image-${i + 1}.png`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-sidebar-hover)]"
+                      >
+                        <Download className="h-3 w-3" />
+                        Download
+                      </a>
+                      {onOpenImageInStudio && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenImageInStudio(src)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-sidebar-hover)]"
+                        >
+                          <SlidersHorizontal className="h-3 w-3" />
+                          Edit in Studio
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

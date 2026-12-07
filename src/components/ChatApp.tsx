@@ -698,6 +698,13 @@ export function ChatApp() {
                         setPythonCode(code);
                         setPythonOpen(true);
                       }}
+                      onOpenImageInStudio={(dataUrl) => {
+                        setMediaEditorImage({
+                          name: "edited-photo.jpg",
+                          dataUrl,
+                        });
+                        setMediaEditorOpen(true);
+                      }}
                     />
                   );
                 })}
