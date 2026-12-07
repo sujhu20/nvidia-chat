@@ -1,58 +1,65 @@
-# NVIDIA Chat — ChatGPT-Style AI Assistant
+# NVIDIA Chat — AI Workspace
 
-A production-ready ChatGPT-style web application built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Radix UI**, powered by the **NVIDIA NIM API** (`https://integrate.api.nvidia.com/v1`).
+A production-ready, ChatGPT-surpassing AI workspace powered by **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Radix UI**, **Framer Motion**, and the **NVIDIA NIM API**.
 
 ## Features
 
-- **ChatGPT-inspired UI/UX**: Collapsible sidebar (drawer on mobile), grouped chat history (`Today`, `Yesterday`, `Previous 7 days`, `Older`), search, inline rename, delete, and Light / Dark / System themes.
-- **Live SSE Streaming**: Real-time token streaming from NVIDIA NIM `POST /chat/completions`, partial chunk handling, `[DONE]` handling, thinking indicator, smart auto-scroll with "Scroll to bottom" button, and `AbortController` cancellation ("Stop generating").
-- **Dynamic Model Picker**: Fetches live models from `GET /v1/models` with search, fallback models, and **automatic vision model switching** when images are attached.
-- **Rich Markdown & Math**: GitHub Flavored Markdown (tables, lists, blockquotes), KaTeX LaTeX rendering, and syntax-highlighted code blocks with language labels and one-click copy.
-- **File & Image Uploads**:
-  - **Images** (`PNG`, `JPG`, `WEBP`) via file picker, drag-and-drop, or clipboard paste — sent as base64 `image_url` to a vision-capable model.
-  - **Documents & Code** (`PDF`, `DOCX`, `TXT`, `MD`, `CSV`, and code files) — extracted server-side via `/api/upload` with progress, size/type validation, and automatic safe truncation notices for large files.
-- **Message Actions**: Copy, Regenerate, Edit & Resubmit user messages, Thumbs Up/Down feedback, and inline error bubbles with a **Retry** button.
-- **Settings & Persistence**: Model, Temperature, Top-P, Max Tokens, System Prompt, and Theme persisted locally; chat history persisted in **IndexedDB** (with `localStorage` fallback).
-- **Export**: Export any conversation as **Markdown (`.md`)** or **JSON (`.json`)**.
-- **Security**: `NVIDIA_API_KEY` is read exclusively in server-side Next.js API routes and never exposed to the browser.
+### Smarter Answers
+- **Web Search Mode**: Searches the web (`TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `SERPAPI_API_KEY`, or zero-key DuckDuckGo/Wikipedia fallback) and renders numbered source citations with favicons.
+- **Deep Research Mode**: Decomposes complex questions into sub-queries, reads source pages, streams a live progress timeline, and writes a cited multi-section report.
+- **Reasoning Mode**: Uses reasoning-capable NVIDIA models (`Nemotron 3.5 Lightning`, `DeepSeek-R1`) with a collapsible **"Thinking..."** panel.
+- **Chat with Documents (RAG)**: Chunks & embeds uploaded documents via NVIDIA embeddings (`/api/embed`), stores vectors in IndexedDB, and retrieves top-k excerpts with section citations.
+- **Persistent Memory**: Save facts (`"remember ..."` or in Settings → Memory), toggle memory on/off, and edit/delete facts anytime.
+- **Projects & Custom Personas**: Organize chats inside Project folders with custom instructions; switch between built-in personas (**Coder**, **Teacher**, **Researcher**, **Writer**, **Translator**) or create your own.
 
-## Getting Started
+### Rich Inputs & Creation Tools
+- **Multi-format Uploads (15 MB limit)**: Images (`PNG`/`JPG`/`WEBP`), Video (`MP4`/`WEBM`/`MOV` — extracts keyframes for Vision models), `PDF`, `DOCX`, `XLSX`/`XLS`, `PPTX`, `ZIP` (file tree + code), `TXT`/`MD`/`CSV`, and source code files.
+- **URL & YouTube Summarizer**: Paste any webpage or YouTube link to fetch its text or caption transcript.
+- **Voice Input & Read-Aloud**: Browser speech-to-text mic button and text-to-speech playback with adjustable speed (`0.75x–2.0x`).
+- **Canvas / Artifacts**: Split-pane code & document editor with version history and live sandboxed `iframe` HTML/SVG/React preview.
+- **Python Code Interpreter**: Lazy-loaded **Pyodide** Python sandbox in the browser with auto-mounted `/data/` chat files and Matplotlib PNG chart downloads.
+- **Image Generation & Mermaid Diagrams**: Inline NVIDIA NIM image generation (`/api/image`) and DOMPurify-sanitized **Mermaid** diagrams.
+- **Exports & Sharing**: Export to **PDF**, **Word (.docx)**, **Markdown (.md)**, **JSON (.json)**, or copy a **Shareable Read-Only Link**.
+
+### Power-User & UI/UX
+- **Compare Mode**: Send one prompt to 2–3 models side by side.
+- **Branching**: Regenerate responses while keeping all versions (`< 1/2 >`).
+- **Command Palette (`Cmd/Ctrl + K`)**, **Pinned Chats**, **Prompt Library**, and **Usage Dashboard** (per-message tokens & latency).
+- **Multi-Key Fallback**: Configure `NVIDIA_API_KEYS` for automatic failover on `429` rate limits.
+- **Themes & i18n**: Light, Dark, **AMOLED Black**, System, 3 accent colors (`NVIDIA`, `Ocean`, `Violet`), adjustable font size & chat width, and **English / हिन्दी / ਪੰਜਾਬੀ** UI.
+- **PWA**: Installable on phone & desktop with offline access to chat history (`IndexedDB`).
+
+## Setup Steps
 
 1. **Install dependencies**:
    ```bash
    npm install
    ```
-
-2. **Configure your NVIDIA API key**:
-   Get an API key from [build.nvidia.com](https://build.nvidia.com), then copy `.env.example` to `.env.local`:
+2. **Configure environment variables**:
    ```bash
    cp .env.example .env.local
    ```
-   Edit `.env.local` and set your key:
-   ```env
-   NVIDIA_API_KEY=nvapi-your-actual-key-here
-   ```
-
-3. **Run the development server**:
+   Set `NVIDIA_API_KEY` in `.env.local`.
+3. **Run locally**:
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NVIDIA_API_KEY` | **Yes** | Primary NVIDIA NIM API key (`build.nvidia.com`) |
+| `NVIDIA_API_KEYS` | No | Comma-separated backup NVIDIA keys for 429 fallback |
+| `TAVILY_API_KEY` | No | Higher-quality Web Search & Deep Research (falls back to DuckDuckGo/Wikipedia if unset) |
+| `BRAVE_SEARCH_API_KEY` | No | Alternative Web Search provider |
+| `SERPAPI_API_KEY` | No | Alternative Web Search provider |
+
+> **Note**: Image generation (`/api/image`) requires an NVIDIA key/tier with `flux.1-schnell` or `stable-diffusion-xl` enabled on `ai.api.nvidia.com`.
 
 ## Deploying to Vercel
 
-1. Push this repository to GitHub, GitLab, or Bitbucket.
-2. Import the project in the [Vercel Dashboard](https://vercel.com/new).
-3. In **Project Settings → Environment Variables**, add:
-   - **Name**: `NVIDIA_API_KEY`
-   - **Value**: your `nvapi-...` key
-4. Deploy. All API routes (`/api/chat`, `/api/models`, `/api/upload`) run server-side on Vercel, keeping your key private.
-
-## Project Structure
-
-- `src/app/api/models/route.ts` — Proxies `GET /v1/models` and classifies vision models.
-- `src/app/api/chat/route.ts` — Proxies `POST /v1/chat/completions` with SSE streaming, 429 retry/backoff, context trimming, and auto-vision switching.
-- `src/app/api/upload/route.ts` — Server-side text extraction for PDF (`unpdf`), DOCX (`mammoth`), and text/code files.
-- `src/hooks/useChatApp.ts` — Conversation state, per-chat `AbortController` isolation, and SSE stream parsing.
-- `src/lib/storage.ts` — IndexedDB persistence with `localStorage` fallback.
-- `src/components/` — `ChatApp`, `Sidebar`, `ModelPicker`, `ChatMessageItem`, `MarkdownRenderer`, `Composer`, and `SettingsModal`.
+1. Push to GitHub (`.env.local` is git-ignored).
+2. Import into [Vercel](https://vercel.com/new) and add `NVIDIA_API_KEY` (and any optional keys) in **Project Settings → Environment Variables**.
+3. Deploy — all API routes run server-side and never expose keys to the browser.

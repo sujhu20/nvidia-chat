@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,9 +16,22 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NVIDIA Chat — AI Assistant",
+  title: "NVIDIA Chat — AI Workspace",
   description:
-    "ChatGPT-style AI assistant powered by NVIDIA NIM API with streaming, vision, and document analysis.",
+    "Next-gen AI workspace powered by NVIDIA NIM with Web Search, Deep Research, RAG, Canvas, Python Sandbox, and Vision.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "NVIDIA Chat",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#212121",
 };
 
 export default function RootLayout({
@@ -32,7 +46,7 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="h-full overflow-hidden bg-[var(--bg-main)] text-[var(--text-primary)] font-sans">
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

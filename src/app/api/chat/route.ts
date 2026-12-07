@@ -3,6 +3,7 @@ import {
   DEFAULT_TEXT_MODEL,
   DEFAULT_VISION_MODEL,
   NVIDIA_BASE_URL,
+  getNvidiaApiKeys,
   isVisionModel,
 } from "@/lib/nvidia";
 import { Attachment } from "@/types/chat";
@@ -129,14 +130,22 @@ function trimMessagesToBudget(
   return result;
 }
 
-async function fetchWithRetry(
+async function fetchWithMultiKeyRetry(
   url: string,
-  init: RequestInit,
+  keys: string[],
+  buildInit: (apiKey: string) => RequestInit,
   maxRetries = 2
 ): Promise<Response> {
+  let keyIndex = 0;
   let attempt = 0;
   while (true) {
+    const apiKey = keys[keyIndex % keys.length];
+    const init = buildInit(apiKey);
     const res = await fetch(url, init);
+    if (res.status === 429 && keyIndex + 1 < keys.length) {
+      keyIndex += 1;
+      continue;
+    }
     if ((res.status === 429 || res.status === 502 || res.status === 503) && attempt < maxRetries) {
       attempt += 1;
       const retryAfter = res.headers.get("retry-after");
@@ -181,8 +190,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const apiKey = process.env.NVIDIA_API_KEY?.trim();
-  if (!apiKey || apiKey === "nvapi-your-api-key-here") {
+  const keys = getNvidiaApiKeys();
+  if (keys.length === 0) {
     return NextResponse.json(
       {
         error:
@@ -278,25 +287,28 @@ export async function POST(req: NextRequest) {
   req.signal.addEventListener("abort", onClientAbort, { once: true });
 
   try {
-    const upstreamRes = await fetchWithRetry(
+    const payloadBody = JSON.stringify({
+      model: modelToUse,
+      messages: finalMessages,
+      temperature,
+      top_p: topP,
+      max_tokens: maxTokens,
+      stream: true,
+    });
+
+    const upstreamRes = await fetchWithMultiKeyRetry(
       `${NVIDIA_BASE_URL}/chat/completions`,
-      {
+      keys,
+      (key) => ({
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${key}`,
           "Content-Type": "application/json",
           Accept: "text/event-stream",
         },
-        body: JSON.stringify({
-          model: modelToUse,
-          messages: finalMessages,
-          temperature,
-          top_p: topP,
-          max_tokens: maxTokens,
-          stream: true,
-        }),
+        body: payloadBody,
         signal: upstreamController.signal,
-      },
+      }),
       2
     );
 

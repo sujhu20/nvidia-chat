@@ -2,8 +2,10 @@ import { ModelInfo } from "@/types/chat";
 
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 
-export const DEFAULT_TEXT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+export const DEFAULT_TEXT_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
 export const DEFAULT_VISION_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+export const DEFAULT_REASONING_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+export const DEFAULT_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b";
 
 const VISION_PATTERNS = [
   "vision",
@@ -24,6 +26,15 @@ const VISION_PATTERNS = [
   "gemma-3",
 ];
 
+const REASONING_PATTERNS = [
+  "reasoning",
+  "deepseek-r1",
+  "qwq",
+  "nemotron-3.5-lightning",
+  "nemotron-3-ultra",
+  "cosmos-reason",
+];
+
 const NON_CHAT_PATTERNS = [
   "embed",
   "nvclip",
@@ -38,11 +49,11 @@ const NON_CHAT_PATTERNS = [
 ];
 
 const FEATURED_ORDER = [
+  "nvidia/nemotron-3.5-bolt-e4b",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
   "nvidia/nemotron-3-ultra-550b-a55b",
   "nvidia/nemotron-3.5-super-vl-120b-a12b",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-  "nvidia/nemotron-3.5-bolt-e4b",
   "mistralai/mistral-large-4-1t-a52b",
   "moonshotai/kimi-k3.1-pro",
   "google/gemma-3-12b-it",
@@ -56,9 +67,26 @@ const FEATURED_ORDER = [
   "deepseek-ai/deepseek-r1",
 ];
 
+export function getNvidiaApiKeys(): string[] {
+  const multi = process.env.NVIDIA_API_KEYS?.split(",")
+    .map((k) => k.trim())
+    .filter((k) => k && k !== "nvapi-your-api-key-here");
+  const single = process.env.NVIDIA_API_KEY?.trim();
+  const keys = [...(multi ?? [])];
+  if (single && single !== "nvapi-your-api-key-here" && !keys.includes(single)) {
+    keys.unshift(single);
+  }
+  return keys;
+}
+
 export function isVisionModel(modelId: string): boolean {
   const lower = modelId.toLowerCase();
   return VISION_PATTERNS.some((pattern) => lower.includes(pattern));
+}
+
+export function isReasoningModel(modelId: string): boolean {
+  const lower = modelId.toLowerCase();
+  return REASONING_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
 function isNonChatModel(modelId: string): boolean {
@@ -96,6 +124,7 @@ export function normalizeModels(
       name: formatModelName(item.id),
       ownedBy: item.owned_by,
       isVision: isVisionModel(item.id),
+      isReasoning: isReasoningModel(item.id),
     });
   }
 
@@ -145,4 +174,18 @@ export function pickDefaultVisionModel(models: ModelInfo[]): string {
   }
   const firstVision = models.find((m) => m.isVision);
   return firstVision?.id || DEFAULT_VISION_MODEL;
+}
+
+export function pickDefaultReasoningModel(models: ModelInfo[]): string {
+  const preferred = [
+    "deepseek-ai/deepseek-r1",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+  ];
+  for (const p of preferred) {
+    if (models.some((m) => m.id === p)) return p;
+  }
+  const first = models.find((m) => m.isReasoning);
+  return first?.id || DEFAULT_REASONING_MODEL;
 }
