@@ -6,6 +6,11 @@ import {
   isVisionModel,
 } from "@/lib/nvidia";
 import { Attachment } from "@/types/chat";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_MESSAGES_PER_REQUEST = 200;
+const MAX_ATTACHMENTS_PER_MESSAGE = 10;
 
 interface IncomingMessage {
   role: "user" | "assistant" | "system";
@@ -51,7 +56,12 @@ function buildUserContent(
         fileSections.push(
           `[Attached file: ${att.name}${truncationNote}]\n\`\`\`\n${att.text}\n\`\`\``
         );
-      } else if (att.kind === "image" && includeImages && att.dataUrl) {
+      } else if (
+        att.kind === "image" &&
+        includeImages &&
+        att.dataUrl &&
+        DATA_IMAGE_RE.test(att.dataUrl)
+      ) {
         imageParts.push({
           type: "image_url",
           image_url: { url: att.dataUrl },
@@ -154,6 +164,23 @@ async function fetchWithRetry(
 }
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`chat:${ip}`, 30, 60_000);
+  if (!rl.allowed) {
+    console.warn(`[api/chat] rate_limited ip=${ip}`);
+    return NextResponse.json(
+      {
+        error: "Too many requests. Please wait a moment and try again.",
+        code: "RATE_LIMIT",
+        retryable: true,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSec) },
+      }
+    );
+  }
+
   const apiKey = process.env.NVIDIA_API_KEY?.trim();
   if (!apiKey || apiKey === "nvapi-your-api-key-here") {
     return NextResponse.json(
@@ -182,6 +209,30 @@ export async function POST(req: NextRequest) {
       { error: "Messages array is required.", code: "BAD_REQUEST", retryable: false },
       { status: 400 }
     );
+  }
+
+  if (body.messages.length > MAX_MESSAGES_PER_REQUEST) {
+    return NextResponse.json(
+      {
+        error: `Too many messages in a single request (max ${MAX_MESSAGES_PER_REQUEST}).`,
+        code: "BAD_REQUEST",
+        retryable: false,
+      },
+      { status: 400 }
+    );
+  }
+
+  for (const m of body.messages) {
+    if (m.attachments && m.attachments.length > MAX_ATTACHMENTS_PER_MESSAGE) {
+      return NextResponse.json(
+        {
+          error: `Too many attachments on a single message (max ${MAX_ATTACHMENTS_PER_MESSAGE}).`,
+          code: "BAD_REQUEST",
+          retryable: false,
+        },
+        { status: 400 }
+      );
+    }
   }
 
   const hasImages = body.messages.some((m) =>

@@ -83,6 +83,21 @@ function CodeBlock({
   );
 }
 
+function isSafeHref(href?: string): boolean {
+  if (!href) return false;
+  if (href.startsWith("/") || href.startsWith("#")) return true;
+  try {
+    const parsed = new URL(href);
+    return (
+      parsed.protocol === "http:" ||
+      parsed.protocol === "https:" ||
+      parsed.protocol === "mailto:"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({
   content,
 }: MarkdownRendererProps) {
@@ -106,6 +121,9 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
             );
           },
           a({ href, children }) {
+            if (!isSafeHref(href)) {
+              return <span>{children}</span>;
+            }
             return (
               <a href={href} target="_blank" rel="noopener noreferrer">
                 {children}

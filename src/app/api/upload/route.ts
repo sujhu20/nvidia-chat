@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractText } from "unpdf";
 import mammoth from "mammoth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_EXTRACTED_CHARS = 60_000;
@@ -57,6 +58,16 @@ function getExtension(filename: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`upload:${ip}`, 20, 60_000);
+  if (!rl.allowed) {
+    console.warn(`[api/upload] rate_limited ip=${ip}`);
+    return NextResponse.json(
+      { error: "Too many uploads. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const formData = await req.formData();
     const file = formData.get("file");
@@ -149,12 +160,13 @@ export async function POST(req: NextRequest) {
       extractedLength: finalText.length,
     });
   } catch (err) {
+    console.error(
+      "[api/upload] parse_error",
+      err instanceof Error ? err.name : "UnknownError"
+    );
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? `Failed to process file: ${err.message}`
-            : "Failed to process uploaded file.",
+        error: "Failed to process uploaded file.",
       },
       { status: 500 }
     );
