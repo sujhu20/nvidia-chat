@@ -94,6 +94,21 @@ export const BUILTIN_PERSONAS: Persona[] = [
     ],
     isBuiltin: true,
   },
+  {
+    id: "media-editor",
+    name: "Photo & Video Editor",
+    icon: "🎬",
+    description:
+      "Color grading, cropping, retouching, ffmpeg & Python media editing expert.",
+    systemPrompt:
+      "You are an expert Photo & Video Editor and creative director. Help the user with color grading, composition, retouching, video trimming/pacing, and provide ready-to-run Python (Pillow/OpenCV) or ffmpeg commands when code is needed.",
+    starterPrompts: [
+      "Suggest color grading settings for a moody cinematic look",
+      "Analyze this uploaded photo and recommend crops & edits",
+      "Write a Python Pillow script to batch resize and watermark photos",
+    ],
+    isBuiltin: true,
+  },
 ];
 
 export const DEFAULT_PROMPTS: PromptTemplate[] = [

@@ -15,6 +15,7 @@ import {
   Mic,
   MicOff,
   Paperclip,
+  SlidersHorizontal,
   Square,
   Telescope,
   Terminal,
@@ -23,6 +24,7 @@ import {
 import {
   Attachment,
   ChatMode,
+  ImageAttachment,
   ModelInfo,
   PendingAttachment,
   UILanguage,
@@ -60,6 +62,9 @@ interface ComposerProps {
   onOpenPrompts: () => void;
   onOpenPython: () => void;
   onOpenImageGen: () => void;
+  onOpenMediaEditor: (image?: { name: string; dataUrl: string }) => void;
+  editedImageToAttach?: ImageAttachment | null;
+  onEditedImageConsumed?: () => void;
   externalFiles?: FileList | null;
   onExternalFilesConsumed?: () => void;
 }
@@ -84,6 +89,9 @@ export function Composer({
   onOpenPrompts,
   onOpenPython,
   onOpenImageGen,
+  onOpenMediaEditor,
+  editedImageToAttach,
+  onEditedImageConsumed,
   externalFiles,
   onExternalFilesConsumed,
 }: ComposerProps) {
@@ -328,6 +336,29 @@ export function Composer({
   };
 
   useEffect(() => {
+    if (editedImageToAttach) {
+      const fakeFile = new File([], editedImageToAttach.name, {
+        type: editedImageToAttach.mimeType,
+      });
+      setPending((prev) => [
+        ...prev,
+        {
+          id: editedImageToAttach.id,
+          file: fakeFile,
+          kind: "image",
+          name: editedImageToAttach.name,
+          size: editedImageToAttach.size,
+          status: "ready",
+          progress: 100,
+          previewUrl: editedImageToAttach.dataUrl,
+          attachment: editedImageToAttach,
+        },
+      ]);
+      onEditedImageConsumed?.();
+    }
+  }, [editedImageToAttach, onEditedImageConsumed]);
+
+  useEffect(() => {
     if (externalFiles && externalFiles.length > 0) {
       void processFiles(externalFiles);
       onExternalFilesConsumed?.();
@@ -550,6 +581,15 @@ export function Composer({
           </button>
           <button
             type="button"
+            onClick={() => onOpenMediaEditor()}
+            title="Photo & Video Studio"
+            aria-label="Open Photo & Video Studio"
+            className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)] hover:text-[var(--text-primary)]"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
             onClick={onOpenImageGen}
             title={t.generateImage}
             aria-label={t.generateImage}
@@ -656,6 +696,20 @@ export function Composer({
                       alt={item.name}
                       className="h-full w-full object-cover"
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenMediaEditor({
+                          name: item.name,
+                          dataUrl: item.previewUrl!,
+                        })
+                      }
+                      aria-label={`Edit ${item.name}`}
+                      title="Edit photo"
+                      className="absolute bottom-1 left-1 rounded-full bg-black/75 p-1 text-white transition hover:bg-black"
+                    >
+                      <SlidersHorizontal className="h-2.5 w-2.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => removePending(item.id)}

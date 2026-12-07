@@ -31,7 +31,12 @@ import {
   exportChatMarkdownFile,
 } from "@/lib/export-utils";
 import { TRANSLATIONS } from "@/lib/i18n";
-import { CanvasArtifact, ChatMessage, FileAttachment } from "@/types/chat";
+import {
+  CanvasArtifact,
+  ChatMessage,
+  FileAttachment,
+  ImageAttachment,
+} from "@/types/chat";
 import { Sidebar } from "./Sidebar";
 import { ModelPicker } from "./ModelPicker";
 import { ChatMessageItem } from "./ChatMessageItem";
@@ -40,6 +45,7 @@ import { SettingsModal } from "./SettingsModal";
 import { CommandPalette } from "./CommandPalette";
 import { CanvasPanel } from "./CanvasPanel";
 import { PythonSandboxModal } from "./PythonSandboxModal";
+import { MediaEditorModal } from "./MediaEditorModal";
 import {
   ImageGenModal,
   PersonasModal,
@@ -149,6 +155,13 @@ export function ChatApp() {
   const [pythonOpen, setPythonOpen] = useState(false);
   const [pythonCode, setPythonCode] = useState<string | undefined>(undefined);
   const [insertedPrompt, setInsertedPrompt] = useState<string | null>(null);
+  const [mediaEditorOpen, setMediaEditorOpen] = useState(false);
+  const [mediaEditorImage, setMediaEditorImage] = useState<{
+    name: string;
+    dataUrl: string;
+  } | null>(null);
+  const [editedImageToAttach, setEditedImageToAttach] =
+    useState<ImageAttachment | null>(null);
 
   const [canvasArtifact, setCanvasArtifact] = useState<CanvasArtifact | null>(
     null
@@ -722,6 +735,12 @@ export function ChatApp() {
           onOpenPrompts={() => setPromptsOpen(true)}
           onOpenPython={() => setPythonOpen(true)}
           onOpenImageGen={() => setImageGenOpen(true)}
+          onOpenMediaEditor={(img) => {
+            setMediaEditorImage(img ?? null);
+            setMediaEditorOpen(true);
+          }}
+          editedImageToAttach={editedImageToAttach}
+          onEditedImageConsumed={() => setEditedImageToAttach(null)}
           externalFiles={droppedFiles}
           onExternalFilesConsumed={() => setDroppedFiles(null)}
         />
@@ -848,6 +867,13 @@ export function ChatApp() {
         onOpenChange={setPythonOpen}
         initialCode={pythonCode}
         attachedFiles={attachedChatFiles}
+      />
+
+      <MediaEditorModal
+        open={mediaEditorOpen}
+        onOpenChange={setMediaEditorOpen}
+        initialImage={mediaEditorImage}
+        onSaveEditedImage={(att) => setEditedImageToAttach(att)}
       />
     </div>
   );
